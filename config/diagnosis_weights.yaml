@@ -1,0 +1,55 @@
+default:
+  tuyere_temp_distribution: 0.30
+  shaft_pressure_gradient: 0.25
+  gas_utilization: 0.25
+  hot_metal_temp: 0.20
+
+BF1:
+  tuyere_temp_distribution: 0.30
+  shaft_pressure_gradient: 0.25
+  gas_utilization: 0.25
+  hot_metal_temp: 0.20
+
+BF2:
+  tuyere_temp_distribution: 0.35
+  shaft_pressure_gradient: 0.25
+  gas_utilization: 0.20
+  hot_metal_temp: 0.20
+
+BF3:
+  tuyere_temp_distribution: 0.28
+  shaft_pressure_gradient: 0.27
+  gas_utilization: 0.25
+  hot_metal_temp: 0.20
+
+BF4:
+  tuyere_temp_distribution: 0.30
+  shaft_pressure_gradient: 0.25
+  gas_utilization: 0.30
+  hot_metal_temp: 0.15
+
+scoring_thresholds:
+  tuyere_temp:
+    cv_low: 0.05
+    cv_medium: 0.10
+    cv_high: 0.15
+    min_temp: 1800
+    max_temp: 2300
+  pressure_gradient:
+    expected: 40
+    deviation_10: 0.10
+    deviation_20: 0.20
+    deviation_30: 0.30
+    deviation_50: 0.50
+  gas_utilization:
+    high: 0.45
+    medium_high: 0.40
+    medium: 0.35
+    medium_low: 0.30
+    low: 0.25
+  hot_metal_temp:
+    very_high: 1450
+    high: 1420
+    medium: 1400
+    medium_low: 1380
+    low: 1350

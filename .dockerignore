@@ -1,0 +1,13 @@
+__pycache__
+*.pyc
+*.pyo
+.git
+.gitignore
+*.md
+.vscode
+.idea
+*.bat
+backend/test_*
+backend/__pycache__
+backend/modules/__pycache__
+.dockerignore

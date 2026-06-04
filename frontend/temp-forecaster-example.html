@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TempForecaster 组件示例</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="header">
+        <h1>炉温趋势预测组件 - TempForecaster</h1>
+    </div>
+    <div class="container">
+        <div style="margin-bottom: 20px;">
+            <label style="color: #aaa; margin-right: 10px;">选择高炉:</label>
+            <select id="furnaceSelect" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 8px 12px; border-radius: 5px;">
+                <option value="">请选择高炉</option>
+                <option value="BF1">1号高炉 (BF1)</option>
+                <option value="BF2">2号高炉 (BF2)</option>
+                <option value="BF3">3号高炉 (BF3)</option>
+            </select>
+            <button id="destroyBtn" class="btn btn-danger" style="margin-left: 10px;">销毁组件</button>
+            <button id="reinitBtn" class="btn btn-success" style="margin-left: 10px;">重新初始化</button>
+        </div>
+
+        <div id="tempForecasterContainer"></div>
+
+        <div style="margin-top: 30px; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 10px;">
+            <h3 style="margin-bottom: 15px; color: #3498db;">📚 使用说明</h3>
+            <pre style="background: rgba(0,0,0,0.3); padding: 15px; border-radius: 5px; font-size: 12px; color: #ccc; overflow-x: auto;"><code>&lt;!-- 1. 引入组件 --&gt;
+&lt;script src="components/temp-forecaster.js"&gt;&lt;/script&gt;
+
+&lt;!-- 2. HTML 容器 --&gt;
+&lt;div id="myForecaster"&gt;&lt;/div&gt;
+
+&lt;!-- 3. 初始化和使用 --&gt;
+&lt;script&gt;
+    // 初始化组件
+    const forecaster = window.TempForecaster;
+    forecaster.init({
+        API_BASE: 'http://localhost:8000/api',
+        containerId: 'myForecaster',
+        defaultLocation: 'shaft',
+        defaultForecastMinutes: 60
+    });
+
+    // 设置当前高炉（自动加载预测数据）
+    forecaster.setFurnace('BF1');
+
+    // 手动加载指定位置和时长的预测
+    forecaster.loadPrediction('hearth', 120);
+
+    // 手动渲染数据
+    forecaster.render(data);
+
+    // 销毁组件
+    forecaster.destroy();
+&lt;/script&gt;</code></pre>
+        </div>
+
+        <div style="margin-top: 20px; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 10px;">
+            <h3 style="margin-bottom: 15px; color: #27ae60;">🔧 API 方法</h3>
+            <ul style="color: #ccc; font-size: 13px; line-height: 2;">
+                <li><code style="color: #f1c40f;">init(options)</code> - 初始化组件，配置 API_BASE、容器ID等</li>
+                <li><code style="color: #f1c40f;">setFurnace(furnaceId)</code> - 设置当前高炉并自动加载数据</li>
+                <li><code style="color: #f1c40f;">loadPrediction(location, forecastMinutes)</code> - 加载指定位置和时长的预测数据</li>
+                <li><code style="color: #f1c40f;">render(data)</code> - 渲染预测结果数据</li>
+                <li><code style="color: #f1c40f;">destroy()</code> - 销毁组件，清理资源</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="components/temp-forecaster.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const forecaster = window.TempForecaster;
+
+            forecaster.init({
+                API_BASE: 'http://localhost:8000/api',
+                containerId: 'tempForecasterContainer',
+                defaultLocation: 'shaft',
+                defaultForecastMinutes: 60,
+                onSuccess: function(data) {
+                    console.log('预测数据加载成功:', data);
+                },
+                onError: function(error) {
+                    console.error('预测数据加载失败:', error);
+                }
+            });
+
+            document.getElementById('furnaceSelect').addEventListener('change', function(e) {
+                forecaster.setFurnace(e.target.value);
+            });
+
+            document.getElementById('destroyBtn').addEventListener('click', function() {
+                forecaster.destroy();
+                console.log('组件已销毁');
+            });
+
+            document.getElementById('reinitBtn').addEventListener('click', function() {
+                forecaster.init({
+                    API_BASE: 'http://localhost:8000/api',
+                    containerId: 'tempForecasterContainer',
+                    defaultLocation: 'shaft',
+                    defaultForecastMinutes: 60
+                });
+                const furnaceId = document.getElementById('furnaceSelect').value;
+                if (furnaceId) {
+                    forecaster.setFurnace(furnaceId);
+                }
+                console.log('组件已重新初始化');
+            });
+
+            console.log('TempForecaster 组件已加载:', forecaster);
+        });
+    </script>
+</body>
+</html>

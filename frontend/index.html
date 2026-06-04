@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>钢铁厂高炉炉况诊断与预警系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="header">
+        <h1>🏭 钢铁厂高炉炉况诊断与预警系统</h1>
+    </div>
+    
+    <div class="container">
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="App.switchTab('monitor')">📊 实时监控</button>
+            <button class="tab-btn" onclick="App.switchTab('prediction')">🔮 智能预测</button>
+            <button class="tab-btn" onclick="App.switchTab('blowdown')">🔧 休风管理</button>
+            <button class="tab-btn" onclick="App.switchTab('comparison')">📈 对比分析</button>
+        </div>
+
+        <div id="thumbnailsView" class="furnace-thumbnails">
+            <div id="thumbnailsContainer" class="thumbnails-container"></div>
+            <canvas id="thumbnailsCanvas" width="800" height="150"></canvas>
+        </div>
+        
+        <div id="mainView" class="main-view">
+            <button class="back-btn" onclick="App.showThumbnails()">← 返回总览</button>
+            
+            <div id="diagnosisHeader" class="diagnosis-header">
+                <h2 id="furnaceName">高炉 1</h2>
+                <div id="conditionDisplay" class="status-badge status-normal">顺行</div>
+                <div class="diagnosis-scores">
+                    <div class="score-item">
+                        <div class="info-label">风口温度分布</div>
+                        <div class="info-value" id="scoreTuyere">--</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="info-label">压力梯度</div>
+                        <div class="info-value" id="scorePressure">--</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="info-label">煤气利用率</div>
+                        <div class="info-value" id="scoreGas">--</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="info-label">铁水温度</div>
+                        <div class="info-value" id="scoreHmt">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="monitorTab" class="tab-content">
+                <div class="furnace-content">
+                    <div class="canvas-container">
+                        <canvas id="furnaceCanvas" width="400" height="600"></canvas>
+                        <div class="legend">
+                            <div class="legend-item">
+                                <div class="legend-color color-normal"></div>
+                                <span>正常 (±10%以内)</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color color-warning"></div>
+                                <span>警告 (±10%~20%)</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color color-danger"></div>
+                                <span>危险 (±20%以上)</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="side-panel">
+                        <div class="panel sensor-detail" id="sensorDetail">
+                            <h3 id="sensorTitle">传感器详情</h3>
+                            <div class="sensor-info">
+                                <div class="info-item">
+                                    <div class="info-label">传感器ID</div>
+                                    <div class="info-value" id="detailSensorId">--</div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="info-label">位置</div>
+                                    <div class="info-value" id="detailLocation">--</div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="info-label">类型</div>
+                                    <div class="info-value" id="detailType">--</div>
+                                </div>
+                                <div class="info-item">
+                                    <div class="info-label">当前值</div>
+                                    <div class="info-value" id="detailValue">--</div>
+                                </div>
+                            </div>
+                            <canvas id="trendCanvas" width="350" height="200"></canvas>
+                        </div>
+                        
+                        <div class="panel">
+                            <h3>📢 告警信息</h3>
+                            <div class="alerts-list" id="alertsList">
+                                <div style="text-align: center; color: #888; padding: 20px;">暂无告警</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="predictionTab" class="tab-content" style="display:none">
+                <div class="prediction-layout">
+                    <div class="prediction-section">
+                        <h3>🌡️ 炉温趋势预测</h3>
+                        <div class="pred-controls">
+                            <label>监测位置:
+                                <select id="predLocationSelect"></select>
+                            </label>
+                            <label>预测时长:
+                                <select id="predForecastMin">
+                                    <option value="30">30分钟</option>
+                                    <option value="60" selected>60分钟</option>
+                                    <option value="120">2小时</option>
+                                </select>
+                            </label>
+                            <button id="predRefreshBtn" class="btn btn-primary">刷新预测</button>
+                        </div>
+                        <div id="tempPredResult" class="pred-result-area"></div>
+                    </div>
+                    <div class="prediction-section">
+                        <h3>🔩 铁水质量预测</h3>
+                        <div id="qualityPredResult" class="pred-result-area"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="blowdownTab" class="tab-content" style="display:none">
+                <div class="blowdown-layout">
+                    <div class="blowdown-section">
+                        <h3>🔧 休风/复风管理</h3>
+                        <div id="blowdownStatus" class="blowdown-status-area"></div>
+                    </div>
+                    <div class="blowdown-section">
+                        <div id="blowonPlanContainer" class="blowon-plan-container" style="display:none"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="comparisonTab" class="tab-content" style="display:none">
+                <div class="comparison-layout">
+                    <div class="comparison-controls">
+                        <label>指标:
+                            <select id="compMetricSelect"></select>
+                        </label>
+                        <label>时段:
+                            <select id="compHoursSelect">
+                                <option value="6">6小时</option>
+                                <option value="12">12小时</option>
+                                <option value="24" selected>24小时</option>
+                                <option value="168">7天</option>
+                                <option value="720">30天</option>
+                            </select>
+                        </label>
+                        <button id="compRefreshBtn" class="btn btn-primary">刷新对比</button>
+                    </div>
+                    <div class="comparison-charts">
+                        <div class="comparison-chart-card">
+                            <h4>📊 KPI柱状图对比</h4>
+                            <canvas id="comparisonBarCanvas" width="500" height="300"></canvas>
+                        </div>
+                        <div class="comparison-chart-card">
+                            <h4>📈 趋势折线对比</h4>
+                            <canvas id="comparisonTrendCanvas" width="500" height="300"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/furnace_profile.js"></script>
+    <script src="js/thumbnail_manager.js"></script>
+    <script src="js/prediction_panel.js"></script>
+    <script src="js/blowdown_manager.js"></script>
+    <script src="js/comparison_view.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

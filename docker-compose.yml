@@ -1,0 +1,152 @@
+version: "3.8"
+
+x-common-env: &common-env
+  TZ: Asia/Shanghai
+
+services:
+  redis:
+    image: redis:7.2-alpine
+    container_name: bf-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: >
+      redis-server
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --appendonly yes
+      --appendfsync everysec
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - bf-network
+
+  influxdb:
+    build:
+      context: .
+      dockerfile: docker/influxdb/Dockerfile
+    container_name: bf-influxdb
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    environment:
+      <<: *common-env
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: SteelPlant2024!
+      DOCKER_INFLUXDB_INIT_ORG: steel-plant
+      DOCKER_INFLUXDB_INIT_BUCKET: blast-furnace
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: steel-plant-admin-token-2024
+      DOCKER_INFLUXDB_INIT_RETENTION: 30d
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - bf-network
+
+  modbus-simulator:
+    build:
+      context: .
+      dockerfile: docker/modbus-simulator/Dockerfile
+    container_name: bf-modbus-simulator
+    restart: unless-stopped
+    ports:
+      - "502:502"
+      - "503:503"
+      - "504:504"
+      - "505:505"
+    environment:
+      <<: *common-env
+      FURNACE_COUNT: 4
+      SENSORS_PER_FURNACE: 80
+      POLL_INTERVAL: 10
+      BASE_PORT: 502
+      CONFIG_FILE: config/simulator_config.yaml
+    volumes:
+      - ./config/simulator_config.yaml:/app/config/simulator_config.yaml:ro
+    networks:
+      - bf-network
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    container_name: bf-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      <<: *common-env
+      INFLUXDB_URL: http://influxdb:8086
+      INFLUXDB_TOKEN: steel-plant-admin-token-2024
+      INFLUXDB_ORG: steel-plant
+      INFLUXDB_BUCKET: blast-furnace
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MODBUS_HOST: modbus-simulator
+      FASTAPI_HOST: 0.0.0.0
+      FASTAPI_PORT: 8000
+      WECHAT_WEBHOOK_URL: ${WECHAT_WEBHOOK_URL:-https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=your-key-here}
+    volumes:
+      - ./config/diagnosis_weights.yaml:/app/config/diagnosis_weights.yaml:ro
+      - backend_logs:/app/logs
+    depends_on:
+      redis:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      - bf-network
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    container_name: bf-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx/conf.d/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    networks:
+      - bf-network
+
+volumes:
+  redis_data:
+    driver: local
+  influxdb_data:
+    driver: local
+  backend_logs:
+    driver: local
+
+networks:
+  bf-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
